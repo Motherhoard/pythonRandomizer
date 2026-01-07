@@ -1,0 +1,137 @@
+import json
+import os
+import random
+
+STATE_FILE = "project_state.json"
+
+PROJECTS = [
+    # ---------- Beginner ----------
+    {"name": "Blink LED with microcontroller", "difficulty": "Beginner", "url": "https://docs.arduino.cc/built-in-examples/basics/Blink"},
+    {"name": "PWM LED dimmer", "difficulty": "Beginner", "url": "https://learn.adafruit.com/adafruit-arduino-lesson-3-rgb-leds"},
+    {"name": "Button-controlled LED", "difficulty": "Beginner", "url": "https://learn.sparkfun.com/tutorials/push-button/all"},
+    {"name": "Debounced button input", "difficulty": "Beginner", "url": "https://www.ganssle.com/debouncing.htm"},
+    {"name": "Potentiometer-controlled brightness", "difficulty": "Beginner", "url": "https://learn.sparkfun.com/tutorials/potentiometers/all"},
+    {"name": "Read analog voltage with ADC", "difficulty": "Beginner", "url": "https://docs.arduino.cc/learn/microcontrollers/analog-input"},
+    {"name": "UART echo program", "difficulty": "Beginner", "url": "https://learn.sparkfun.com/tutorials/serial-communication/all"},
+    {"name": "Voltage divider test circuit", "difficulty": "Beginner", "url": "https://learn.sparkfun.com/tutorials/voltage-dividers/all"},
+    {"name": "Op-amp voltage follower", "difficulty": "Beginner", "url": "https://www.electronics-tutorials.ws/opamp/opamp_3.html"},
+    {"name": "RC low-pass filter", "difficulty": "Beginner", "url": "https://www.electronics-tutorials.ws/filter/filter_2.html"},
+    {"name": "RC high-pass filter", "difficulty": "Beginner", "url": "https://www.electronics-tutorials.ws/filter/filter_3.html"},
+    {"name": "555 timer LED blinker", "difficulty": "Beginner", "url": "https://www.electronics-tutorials.ws/waveforms/555_timer.html"},
+    {"name": "MOSFET low-side switch", "difficulty": "Beginner", "url": "https://learn.sparkfun.com/tutorials/transistors/all"},
+    {"name": "Relay driver with transistor", "difficulty": "Beginner", "url": "https://learn.adafruit.com/adafruit-arduino-lesson-13-dc-motors"},
+    {"name": "Buzzer tone generator", "difficulty": "Beginner", "url": "https://learn.adafruit.com/adafruit-arduino-lesson-10-making-sounds"},
+    {"name": "Reverse polarity protection circuit", "difficulty": "Beginner", "url": "https://www.analog.com/en/analog-dialogue/articles/reverse-voltage-protection.html"},
+    {"name": "Battery voltage monitor", "difficulty": "Beginner", "url": "https://learn.sparkfun.com/tutorials/battery-technologies/all"},
+    {"name": "Thermistor temperature measurement", "difficulty": "Beginner", "url": "https://learn.adafruit.com/thermistor"},
+    {"name": "Hall effect sensor reader", "difficulty": "Beginner", "url": "https://learn.sparkfun.com/tutorials/hall-effect-sensors/all"},
+    {"name": "Simple logic probe", "difficulty": "Beginner", "url": "https://www.electronics-tutorials.ws/blog/logic-probe.html"},
+
+    # ---------- Intermediate ----------
+    {"name": "I2C temperature sensor reader", "difficulty": "Intermediate", "url": "https://learn.sparkfun.com/tutorials/i2c/all"},
+    {"name": "SPI loopback test", "difficulty": "Intermediate", "url": "https://learn.sparkfun.com/tutorials/serial-peripheral-interface-spi/all"},
+    {"name": "I2C device scanner", "difficulty": "Intermediate", "url": "https://playground.arduino.cc/Main/I2cScanner/"},
+    {"name": "Shift register LED driver", "difficulty": "Intermediate", "url": "https://learn.sparkfun.com/tutorials/shift-registers/all"},
+    {"name": "Seven-segment display driver", "difficulty": "Intermediate", "url": "https://learn.sparkfun.com/tutorials/7-segment-display/all"},
+    {"name": "OLED display interface", "difficulty": "Intermediate", "url": "https://learn.adafruit.com/monochrome-oled-breakouts"},
+    {"name": "Rotary encoder reader", "difficulty": "Intermediate", "url": "https://learn.sparkfun.com/tutorials/rotary-encoders/all"},
+    {"name": "DC motor speed controller", "difficulty": "Intermediate", "url": "https://learn.sparkfun.com/tutorials/motors-and-selecting-the-right-one/all"},
+    {"name": "H-bridge motor driver test", "difficulty": "Intermediate", "url": "https://www.ti.com/lit/an/slva321/slva321.pdf"},
+    {"name": "Servo motor controller", "difficulty": "Intermediate", "url": "https://learn.adafruit.com/adafruit-arduino-lesson-14-servo-motors"},
+    {"name": "EEPROM read/write project", "difficulty": "Intermediate", "url": "https://learn.sparkfun.com/tutorials/reading-and-writing-serial-eeproms/all"},
+    {"name": "Watchdog timer demo", "difficulty": "Intermediate", "url": "https://www.microchip.com/en-us/application-notes/an607"},
+    {"name": "Low-power sleep mode test", "difficulty": "Intermediate", "url": "https://learn.sparkfun.com/tutorials/reducing-arduino-power-consumption/all"},
+    {"name": "RTC clock module", "difficulty": "Intermediate", "url": "https://learn.adafruit.com/adafruit-ds3231-precision-rtc-breakout"},
+    {"name": "CRC data integrity check", "difficulty": "Intermediate", "url": "https://barrgroup.com/embedded-systems/how-to/crc-calculation-c-code"},
+    {"name": "UART command shell", "difficulty": "Intermediate", "url": "https://interrupt.memfault.com/blog/firmware-cli"},
+    {"name": "Moving average digital filter", "difficulty": "Intermediate", "url": "https://www.dsprelated.com/showarticle/113.php"},
+    {"name": "DAC waveform generator", "difficulty": "Intermediate", "url": "https://learn.adafruit.com/mcp4725-12-bit-dac-tutorial"},
+    {"name": "Current-limited LED driver", "difficulty": "Intermediate", "url": "https://www.ti.com/lit/an/slva280/slva280.pdf"},
+    {"name": "Buck converter evaluation", "difficulty": "Intermediate", "url": "https://www.ti.com/power-management/switching-regulators/overview.html"},
+
+    # ---------- Advanced ----------
+    {"name": "PCB bring-up checklist and validation", "difficulty": "Advanced", "url": "https://www.ti.com/lit/an/spraaw7/spraaw7.pdf"},
+    {"name": "Manufacturing test jig", "difficulty": "Advanced", "url": "https://www.ni.com/en-us/innovations/white-papers/06/design-for-testability.html"},
+    {"name": "Pogo-pin programming fixture", "difficulty": "Advanced", "url": "https://www.sparkfun.com/tutorials/333"},
+    {"name": "Signal integrity trace length experiment", "difficulty": "Advanced", "url": "https://www.allaboutcircuits.com/technical-articles/signal-integrity-for-high-speed-design/"},
+    {"name": "Grounding and decoupling comparison board", "difficulty": "Advanced", "url": "https://www.ti.com/lit/an/snla033/snla033.pdf"},
+    {"name": "ESD protection test board", "difficulty": "Advanced", "url": "https://www.ti.com/lit/an/slva680/slva680.pdf"},
+    {"name": "Analog vs digital ground layout study", "difficulty": "Advanced", "url": "https://www.analog.com/en/technical-articles/grounding-again.html"},
+    {"name": "Four-layer PCB stackup planning", "difficulty": "Advanced", "url": "https://www.altium.com/documentation/altium-designer/stackup"},
+    {"name": "Bootloader entry mechanism", "difficulty": "Advanced", "url": "https://interrupt.memfault.com/blog/bootloader-design"},
+    {"name": "End-of-line test firmware", "difficulty": "Advanced", "url": "https://www.microchip.com/en-us/application-notes/an234"},
+]
+
+def load_state():
+    if not os.path.exists(STATE_FILE):
+        return {"selected": [], "completed": []}
+    with open(STATE_FILE, "r") as f:
+        return json.load(f)
+
+def save_state(state):
+    with open(STATE_FILE, "w") as f:
+        json.dump(state, f, indent=2)
+
+def list_selected(state):
+    if not state["selected"]:
+        print("\nNo projects currently in progress.\n")
+        return
+
+    print("\nIn-progress projects:")
+    for i, p in enumerate(state["selected"], start=1):
+        print(f"{i}. {p['name']} [{p['difficulty']}]")
+    print()
+
+def mark_completed(state):
+    if not state["selected"]:
+        return
+
+    response = input("Enter number or project name to mark complete (or press Enter): ").strip()
+    if not response:
+        return
+
+    if response.isdigit():
+        idx = int(response) - 1
+        if 0 <= idx < len(state["selected"]):
+            project = state["selected"].pop(idx)
+            state["completed"].append(project)
+            print(f"Completed: {project['name']}")
+            return
+
+    for p in list(state["selected"]):
+        if response.lower() == p["name"].lower():
+            state["selected"].remove(p)
+            state["completed"].append(p)
+            print(f"Completed: {p['name']}")
+            return
+
+    print("No matching project found.")
+
+def pick_new_project(state):
+    remaining = [
+        p for p in PROJECTS
+        if p not in state["selected"] and p not in state["completed"]
+    ]
+
+    if not remaining:
+        print("\nAll projects completed.\n")
+        return
+
+    project = random.choice(remaining)
+    state["selected"].append(project)
+
+    print("\nNew project selected:")
+    print(f"→ {project['name']}")
+    print(f"  Difficulty: {project['difficulty']}")
+    print(f"  Instructions: {project['url']}\n")
+
+def main():
+    print("\n--- EE / Embedded Project Selector ---")
+    state = load_state()
+    list_selected(state)
+    mark_completed(state)
+    pick_new_project(state)
+    save_state(state)
+
+if __name__ == "__main__":
+    main()
